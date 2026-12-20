@@ -4,6 +4,8 @@ Herramienta web para registrar semana a semana el peso, la talla, los perímetro
 
 **Abrir la herramienta:** https://seguimiento-peso.github.io/
 
+**Instructivo (PDF):** https://seguimiento-peso.github.io/instructivo.pdf
+
 ## Qué hace
 - Registro semanal con panel para agregar semanas.
 - Cálculo de IMC, cambios y porcentaje de peso perdido.
