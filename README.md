@@ -2,7 +2,7 @@
 
 Herramienta web para registrar semana a semana el peso, la talla, los perímetros (pecho, cadera, cintura, abdomen, pierna y brazo) y la composición corporal (% de grasa y masa muscular).
 
-**Abrir la herramienta:** https://mora21jesus55.github.io/seguimiento-peso-medidas/
+**Abrir la herramienta:** https://seguimiento-peso.github.io/
 
 ## Qué hace
 - Registro semanal con panel para agregar semanas.
