@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Seguimiento de peso y medidas</title>
-<meta name="claude:search" content="Herramienta para registrar semana a semana el peso, la talla y los perímetros corporales (pecho, cadera, cintura, abdomen, pierna y brazo), con un panel para agregar semanas nuevas y saltar o quitar semanas ya registradas. Calcula el IMC, el cambio total y el porcentaje de peso perdido, dibuja la evolución del peso y barras de reducción de perímetros. Incluye un mapa corporal con las medidas sobre una foto de referencia de mujer u hombre según el sexo elegido, análisis músculo-grasa con rangos de IMC, % de grasa y cintura/talla, reparto de masa grasa y magra, historial en gráficas y un comparativo con resultados previos subidos como CSV o foto del informe. Permite descargar un informe imprimible o un CSV. Estilo azul tipo ficha de control de medidas o tabla de antropometría.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -531,7 +530,8 @@ function parseOwnCSV(text){
 async function shrink(file){
   try{const bm=await createImageBitmap(file),k=Math.min(1,1800/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.9))}catch(e){return file}
 }
-async function readWithClaude(file){
+const CAN_READ=()=>!!window.claude?.use;
+async function readAuto(file){
   const sm=window.claude?.use?await claude.use('sample'):null;if(!sm)throw {code:'unavailable'};
   const isImg=/^image\//.test(file.type);let images,text='';
   if(isImg){const lim=await sm.limits?.();if(lim&&!lim.images)throw {code:'noimg'};images=[await shrink(file)]}
@@ -548,21 +548,21 @@ function cmpMsg(t,err){const e=$('cmpMsg');e.textContent=t||'';e.className=err?'
 async function handleUpload(file){
   if(!file)return;
   $('cmpCard').scrollIntoView({behavior:'smooth',block:'start'});
-  cmpMsg(/^image\//.test(file.type)?'Leyendo el informe con Claude… puede tardar unos segundos.':'Leyendo el archivo…');
+  cmpMsg(/^image\//.test(file.type)?'Leyendo el informe… puede tardar unos segundos.':'Leyendo el archivo…');
   try{
     let res=null;
     if(!/^image\//.test(file.type))res=parseOwnCSV(await file.text());
-    if(!res||!res.med.length){cmpMsg('Leyendo el archivo con Claude… puede tardar unos segundos.');res=await readWithClaude(file)}
+    if(!res||!res.med.length){cmpMsg('Leyendo el archivo… puede tardar unos segundos.');res=await readAuto(file)}
     if(!res.med.length){cmpMsg('No encontré medidas en ese archivo. Prueba con el CSV de esta herramienta o con una foto más nítida del informe.',true);return}
     res.med.sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));
     S.prev={name:file.name.slice(0,80),fuente:res.fuente,med:res.med,sel:res.med.length-1};
     if(!num(S.talla)&&res.prof.talla)S.talla=String(res.prof.talla).replace('.',',');
     if(!S.sexo&&res.prof.sexo)S.sexo=res.prof.sexo;
     renderAll();persist();
-    cmpMsg(res.fuente==='ia'?`Listo: Claude leyó ${res.med.length} ${res.med.length===1?'medición':'mediciones'}. Revisa que los valores coincidan con tu informe.`:`Listo: se cargaron ${res.med.length} ${res.med.length===1?'semana':'semanas'} del archivo.`);
+    cmpMsg(res.fuente==='ia'?`Listo: se leyeron ${res.med.length} ${res.med.length===1?'medición':'mediciones'}. Revisa que los valores coincidan con tu informe.`:`Listo: se cargaron ${res.med.length} ${res.med.length===1?'semana':'semanas'} del archivo.`);
   }catch(e){
     const c=e?.code;
-    cmpMsg(c==='unavailable'||c==='not_granted'?'Para leer fotos o archivos de otro formato hace falta abrir la herramienta en claude.ai y permitir que Claude la lea. El CSV de esta herramienta sí se puede subir siempre.':c==='noimg'?'En esta vista no se pueden leer imágenes. Sube el CSV de esta herramienta.':c==='rate_limited'?'Se hicieron demasiadas lecturas seguidas. Espera un momento y vuelve a intentarlo.':'No se pudo leer el archivo. Prueba con otra foto o con el CSV de esta herramienta.',true);
+    cmpMsg(c==='unavailable'||c==='not_granted'?'Ese archivo no se puede leer aquí. Sube el CSV que descargas con «Descargar CSV (Excel)» de esta herramienta.':c==='noimg'?'En esta vista no se pueden leer imágenes. Sube el CSV de esta herramienta.':c==='rate_limited'?'Se hicieron demasiadas lecturas seguidas. Espera un momento y vuelve a intentarlo.':'No se pudo leer el archivo. Prueba con otra foto o con el CSV de esta herramienta.',true);
   }
 }
 function prevPoint(){const p=S.prev;if(!p)return null;const i=Math.min(Math.max(0,p.sel??p.med.length-1),p.med.length-1);return {i,...p.med[i]}}
@@ -572,7 +572,7 @@ function cmpRows(){
 }
 function renderCmp(){
   const el=$('cmp');if(!el)return;
-  if(!S.prev){el.innerHTML=`<div class="cmpe"><p>Sube un <b>CSV descargado de esta herramienta</b> o una <b>foto o captura del informe de tu báscula</b> (por ejemplo, de bioimpedancia) para compararlo con tus medidas actuales. Las fotos las lee Claude.</p><button type="button" data-up>Subir resultados previos</button></div>`;return}
+  if(!S.prev){el.innerHTML=`<div class="cmpe"><p>Sube un <b>CSV descargado de esta herramienta</b>${CAN_READ()?` o una <b>foto o captura del informe de tu báscula</b> (por ejemplo, de bioimpedancia) para compararlo con tus medidas actuales`:' para compararlo con tus medidas actuales'}.</p><button type="button" data-up>Subir resultados previos</button></div>`;return}
   const P=prevPoint(),R=cmpRows(),p=S.prev;
   const opts=p.med.length>1?`<label><span>Comparar con </span><select id="cmpSel" aria-label="Medición previa a comparar">${p.med.map((x,i)=>`<option value="${i}"${i===P.i?' selected':''}>${esc(x.date?fdate(x.date)+' '+x.date.slice(0,4):'Medición '+(i+1))}</option>`).join('')}</select></label>`:'';
   let h=`<div class="cmph"><span>Archivo: <b>${esc(p.name)}</b></span>${opts}</div>`;
@@ -583,7 +583,7 @@ function renderCmp(){
       const x=v=>(v-lo)/(hi-lo)*100,c=r.d===0?'#8aa3c7':good(r.m.k,r.d)?'var(--good)':'var(--warn)';
       bar=`<b style="left:${Math.min(x(r.pv),x(r.a))}%;width:${Math.abs(x(r.a)-x(r.pv))}%;background:${c}"></b><i class="p" style="left:${x(r.pv)}%"></i><i class="a" style="left:${x(r.a)}%"></i>`}
     return `<div class="cr"><span class="nm">${r.m.n}</span><span class="pv">${r.pv==null?'—':f1(r.pv)+' '+r.m.u}</span><span class="dbl">${bar}</span><span class="ac">${r.a==null?'—':f1(r.a)+' '+r.m.u}</span><span class="df">${r.d==null?'':pill(r.d,r.m.u,r.m.k)}</span></div>`}).join('');
-  h+=`<div class="cmpk"><span><i style="border:3px solid #8aa3c7"></i>Previo</span><span><i style="background:#1a7fe0"></i>Actual (última semana con dato)</span>${p.fuente==='ia'?'<span>Valores leídos por Claude: revísalos con tu informe.</span>':''}</div>`;
+  h+=`<div class="cmpk"><span><i style="border:3px solid #8aa3c7"></i>Previo</span><span><i style="background:#1a7fe0"></i>Actual (última semana con dato)</span>${p.fuente==='ia'?'<span>Valores leídos automáticamente: revísalos con tu informe.</span>':''}</div>`;
   h+=`<div class="cmpa"><button type="button" id="cmpAdd">Agregar al historial</button><button type="button" class="ghost" data-up>Subir otro archivo</button><button type="button" class="ghost" id="cmpDel">Quitar comparativo</button></div>`;
   el.innerHTML=h;
 }
@@ -748,7 +748,7 @@ async function save(ext,data){
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:MIME[ext]}));a.download=fn;
     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
     toast(DONE[ext]);return}
-  if(!dl){toast('Las descargas no están disponibles en esta vista. Usa la versión en archivo de la herramienta o ábrela con tu cuenta de Claude.');return}
+  if(!dl){toast('Las descargas no están disponibles en esta vista. Abre la herramienta en '+(PUBLIC_URL||'su enlace público')+'.');return}
   try{await dl.save({filename:fn,data});toast(DONE[ext])}
   catch(e){if(e?.code!=='declined')toast('No se pudo descargar el archivo.')}
 }
@@ -821,6 +821,7 @@ $('clrYes').addEventListener('click',()=>{
   toast('Datos borrados.',()=>{S=prev;renderAll();persist()});
 });
 addEventListener('claude:export',e=>e.detail.setRows('#tabla',rows()));
+if(!CAN_READ())$('upl').accept='.csv,.txt';
 $('upBtn').addEventListener('click',()=>$('upl').click());
 $('codeBtn').addEventListener('click',async()=>{const b=$('codeBtn');b.disabled=true;try{await save('json',await codeJSON())}finally{b.disabled=false}});
 if(PUBLIC_URL){$('linkBtn').hidden=false;$('linkBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(PUBLIC_URL);toast('Enlace copiado: '+PUBLIC_URL)}catch(e){toast('Copia este enlace: '+PUBLIC_URL)}})}
