@@ -175,6 +175,7 @@ tr.imc td,tr.imc th{background:var(--soft);font-weight:800}
 .res b{color:var(--blue2)}
 @media(max-width:560px){.res{grid-template-columns:minmax(0,1fr)}.res p{border:0;padding:0}}
 .info{display:flex;gap:12px;align-items:flex-start;color:var(--mute);font-size:15px;margin-top:20px}
+.aviso{margin-top:16px;border:1.5px solid light-dark(#f0b44c,#a8761d);background:light-dark(#fff7e6,#3a2a0c);color:light-dark(#5c3d00,#ffe2a8);border-radius:14px;padding:12px 16px;font-size:15px;text-align:center}
 .info svg{flex:none}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;align-items:center}
 #status{color:var(--mute);font-size:14px;margin-left:auto}
@@ -311,6 +312,7 @@ tr.imc td,tr.imc th{background:var(--soft);font-weight:800}
       <svg width="30" height="30" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#0b3f8f"/><path d="M12 10.5v7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="7" r="1.5" fill="#fff"/></svg>
       <p style="margin:0">Estos resultados corresponden al registro de medidas de la persona y pueden variar según condiciones de medición, hidratación y otros factores individuales. Para comparar mejor, mide siempre a la misma hora y en las mismas condiciones. El IMC usa las categorías de la OMS y es solo orientativo.</p>
     </div>
+    <p class="aviso" role="note">Esta es solo una herramienta de registro y control personal. <b>No es un seguimiento médico de ningún tipo</b>: no hace diagnósticos ni indica tratamientos, y no reemplaza la valoración de un médico, nutricionista u otro profesional de la salud.</p>
   </div>
 </main>
 
@@ -530,20 +532,7 @@ function parseOwnCSV(text){
 async function shrink(file){
   try{const bm=await createImageBitmap(file),k=Math.min(1,1800/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.9))}catch(e){return file}
 }
-const CAN_READ=()=>!!window.claude?.use;
-async function readAuto(file){
-  const sm=window.claude?.use?await claude.use('sample'):null;if(!sm)throw {code:'unavailable'};
-  const isImg=/^image\//.test(file.type);let images,text='';
-  if(isImg){const lim=await sm.limits?.();if(lim&&!lim.images)throw {code:'noimg'};images=[await shrink(file)]}
-  else text=(await file.text()).slice(0,20000);
-  const prompt=`Extrae los datos de un informe de composición corporal (por ejemplo de una báscula de bioimpedancia) o de una tabla de seguimiento de medidas. ${isImg?'El informe es la imagen adjunta.':'El contenido es este texto:\n---\n'+text+'\n---'}
-Devuelve solo JSON con esta forma:
-{"sexo":"M" o "H" o "","talla_cm":número o null,"mediciones":[{"fecha":"AAAA-MM-DD" o "","peso":kg o null,"grasa":porcentaje de grasa corporal o null,"musculo":masa muscular esquelética en kg o null,"pecho":cm o null,"cadera":cm o null,"cintura":cm o null,"abdomen":cm o null,"pierna":cm o null,"brazo":cm o null}]}
-Reglas: copia solo números que aparezcan en el documento; no inventes ni calcules valores. Si el informe trae un historial con varias fechas, pon una medición por fecha, de la más antigua a la más reciente, con los valores que tenga cada fecha. Escribe las fechas como AAAA-MM-DD; si el informe usa el formato MM.DD.AAAA respeta ese orden. Sexo: M = mujer, H = hombre. Si no encuentras ningún dato, devuelve "mediciones":[].`;
-  const r=await sm.json(prompt,{images,modelTier:'default'});
-  const med=(Array.isArray(r?.mediciones)?r.mediciones:[]).map(x=>({date:/^\d{4}-\d{2}-\d{2}$/.test(x?.fecha||'')?x.fecha:'',v:Object.fromEntries(M.map(m=>[m.k,typeof x?.[m.k]==='number'&&isFinite(x[m.k])?x[m.k]:null]).filter(e=>e[1]!=null))})).filter(x=>Object.keys(x.v).length);
-  return {med,prof:{talla:typeof r?.talla_cm==='number'?r.talla_cm:null,sexo:['M','H'].includes(r?.sexo)?r.sexo:''},fuente:'ia'};
-}
+const CAN_READ=()=>false;async function readAuto(){throw {code:'unavailable'}}
 function cmpMsg(t,err){const e=$('cmpMsg');e.textContent=t||'';e.className=err?'err':''}
 async function handleUpload(file){
   if(!file)return;
@@ -632,20 +621,7 @@ async function pushDb(){
   saving=false;if(again){again=false;pushDb()}
 }
 function hasData(o){return o.nombre||o.talla||o.weeks.some(w=>M.some(m=>w.v[m.k]))}
-async function connectDb(){
-  try{
-    const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
-    if(!d||!u)return;const id=await u.id();if(!id)return;
-    db=d;ref=db.doc('data/users/'+id+'/seguimiento');
-    const snap=await ref.get();
-    if(snap.exists){const r=snap.data();let o=null;try{o=JSON.parse(r.json)}catch(e){}
-      if(valid(o)&&(o.updated||0)>=(S.updated||0)){S=norm(o);undo=null;renderAll();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-      dbReady=true;
-      if(valid(o)&&(o.updated||0)<(S.updated||0))pushDb();
-      else $('status').textContent='Guardado en tu cuenta (solo tú lo ves)';
-    }else if(!snap.metadata?.fromCache){dbReady=true;if(hasData(S))pushDb();else $('status').textContent='Se guardará en tu cuenta (solo tú lo ves)'}
-  }catch(e){}
-}
+
 
 /* ---------- export ---------- */
 function rows(){return M.map(m=>{const r={Medida:`${m.n} (${m.u})`};S.weeks.forEach((w,i)=>r[`Semana ${i+1}${w.date?' · '+fdate(w.date):''}`]=w.v[m.k]||'');const c=change(m.k);r.Cambio=c?sg(c.d)+' '+m.u:'';return r})}
@@ -687,7 +663,7 @@ table{border-collapse:collapse;width:100%;margin-bottom:18px}th,td{border:1px so
 .g{display:grid;grid-template-columns:1fr 1fr;gap:18px}.c{border:1px solid #d2e1f4;border-radius:14px;overflow:hidden}.c h2{margin:0;background:#0b3f8f;color:#fff;font-size:17px;padding:8px 14px}.c div.b{padding:12px 14px}
 .bx{display:flex;gap:10px;align-items:center;justify-content:space-around;font-weight:800}.bx b{font-size:24px;display:block}
 .br{display:grid;grid-template-columns:80px 1fr auto;gap:8px;align-items:center;margin:6px 0;font-weight:700}.tr{height:12px;background:#e3eefb;border-radius:99px;overflow:hidden}.fl{height:100%;background:#1a7fe0;border-radius:99px}.fl.u{background:#e08a1e}
-.res{border:1px solid #d2e1f4;border-radius:14px;padding:12px 16px;margin-top:18px}.info{color:#4a5f82;font-size:12px;margin-top:14px}
+.res{border:1px solid #d2e1f4;border-radius:14px;padding:12px 16px;margin-top:18px}.info{color:#4a5f82;font-size:12px;margin-top:14px}.aviso{border:1.5px solid #f0b44c;background:#fff7e6;color:#5c3d00;border-radius:10px;padding:8px 12px;font-size:12px;margin-top:10px;text-align:center}
 .pb{position:fixed;top:12px;right:12px;font:inherit;font-weight:800;background:#0b3f8f;color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer}
 h2.s{font-size:22px;margin:22px 0 10px}.bm{background:radial-gradient(circle at 50% 32%,#1d5bb0,#0a1f44 72%);padding:8px}.bm svg{width:100%;height:auto;display:block}
 .donut{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.donut ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.donut li{display:flex;gap:8px;align-items:center}.donut li i{width:12px;height:12px;border-radius:3px}
@@ -716,6 +692,7 @@ ${c?`<p style="text-align:center">${P(c.d,'kg','peso')} · ${f1(Math.abs(c.d)/s[
 ${S.prev?(()=>{const pp=prevPoint(),Rr=cmpRows();return `<h2 class="s">Comparativo con resultados previos</h2><table><thead><tr><th>Medida</th><th>Previo ${esc(pp.date?fdate(pp.date)+' '+pp.date.slice(0,4):'')}</th><th>Actual</th><th>Diferencia</th></tr></thead><tbody>${Rr.map(r=>`<tr><th>${r.m.n} (${r.m.u})</th><td>${r.pv==null?'–':f1(r.pv)}</td><td>${r.a==null?'–':f1(r.a)}</td><td>${r.d==null?'':P(r.d,r.m.u,r.m.k)}</td></tr>`).join('')}</tbody></table>`})():''}
 <div class="res"><b>Principales resultados.</b> ${resText(true)||'Aún no hay datos suficientes.'}</div>
 <p class="info">Estos resultados corresponden al registro de medidas de la persona y pueden variar según condiciones de medición, hidratación y otros factores individuales. El IMC usa las categorías de la OMS; los rangos de grasa (Gallagher y col., 2000) y cintura/talla (Ashwell) son orientativos para adultos.</p>
+<p class="aviso">Esta es solo una herramienta de registro y control personal. <b>No es un seguimiento médico de ningún tipo</b>: no hace diagnósticos ni indica tratamientos, y no reemplaza la valoración de un médico, nutricionista u otro profesional de la salud.</p>
 </body></html>`;
 }
 let dl=null;
@@ -744,7 +721,7 @@ async function codeJSON(){
 const fname=ext=>`seguimiento-peso${S.nombre?'-'+S.nombre.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''):''}-${today()}.${ext}`;
 async function save(ext,data){
   const fn=ext==='json'?`seguimiento-peso-medidas-codigo-${today()}.json`:fname(ext);
-  if(!dl&&!window.claude){
+  if(!dl&&true){
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:MIME[ext]}));a.download=fn;
     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
     toast(DONE[ext]);return}
@@ -820,7 +797,7 @@ $('clrYes').addEventListener('click',()=>{
   S=fresh();renderAll();persist();
   toast('Datos borrados.',()=>{S=prev;renderAll();persist()});
 });
-addEventListener('claude:export',e=>e.detail.setRows('#tabla',rows()));
+
 if(!CAN_READ())$('upl').accept='.csv,.txt';
 $('upBtn').addEventListener('click',()=>$('upl').click());
 $('codeBtn').addEventListener('click',async()=>{const b=$('codeBtn');b.disabled=true;try{await save('json',await codeJSON())}finally{b.disabled=false}});
@@ -844,13 +821,9 @@ function start(d){
   new ResizeObserver(drawHist).observe($('hist'));
   loadImgData();
   if(d?.draft)Object.entries(d.draft).forEach(([k,v])=>{const e=$('nf_'+k);if(e&&v)e.value=v});
-  window.claude?.hot?.snapshot?.(()=>({state:S,draft:readDraft()}));
-  if(window.claude?.use){
-    connectDb();
-    claude.use('downloads').then(x=>{dl=x;if(!x){$('dlr').title=$('dlc').title='No disponible en esta vista'}}).catch(()=>{});
-  }
+  
 }
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+start({});
 }
 </script>
 </body>
