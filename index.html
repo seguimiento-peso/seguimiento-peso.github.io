@@ -25,6 +25,7 @@ header h1{font-size:clamp(30px,4.4vw,48px);line-height:1.05;margin:0 0 6px;font-
 .hic{display:flex;gap:8px;flex-wrap:wrap}
 .ib{display:inline-flex;align-items:center;gap:8px;background:#ffffff1f;border:1px solid #ffffff4d;color:#fff;font-size:15px;padding:8px 14px}
 .ib:hover{background:#ffffff33}
+a.ib{text-decoration:none;border-radius:12px;font-weight:800;min-height:44px;box-sizing:border-box}
 .ib svg{flex:none}
 .ib[hidden]{display:none}
 header p{margin:0 0 20px;color:#d6e6ff;max-width:62ch}
@@ -195,6 +196,7 @@ tr.imc td,tr.imc th{background:var(--soft);font-weight:800}
     <div class="hrow">
       <h1>Seguimiento de peso y medidas</h1>
       <div class="hic">
+        <a class="ib" id="guiaBtn" href="https://seguimiento-peso.github.io/instructivo.pdf" target="_blank" rel="noopener" title="Abre el instructivo en PDF con los pasos para usar la herramienta"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7M9 11.5h5"/></svg>Instructivo</a>
         <button type="button" class="ib" id="linkBtn" hidden title="Copia el enlace público de la herramienta para enviarlo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Copiar enlace</button>
         <button type="button" class="ib" id="codeBtn" title="Descarga el código de la herramienta en un archivo JSON"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 9l5 5M16 4l5 5-5 5"/><path d="M12 13v8M8.5 17.5L12 21l3.5-3.5"/></svg>Código JSON</button>
       </div>
