@@ -7,14 +7,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
+:root{color-scheme:light;
 --bg:light-dark(#f2f6fb,#05112b);--card:light-dark(#ffffff,#0b1d45);--soft:light-dark(#eaf2fb,#12295a);--line:light-dark(#d6e0ec,#23396a);
 --ink:light-dark(#0B2D6B,#eaf3ff);--mute:light-dark(#5b6f92,#a6b9d8);
 --blue:#0B2D6B;--blue2:#007BFF;--sky:light-dark(#D6F1FF,#1a3c70);--silver:#C0C0C0;
 --iris:linear-gradient(90deg,#0B2D6B,#007BFF 35%,#a99cff 62%,#9fe8ff 80%,#C0C0C0);
 --good:light-dark(#0f8a3c,#4cd681);--goodbg:light-dark(#dcf6e3,#123d26);
 --warn:light-dark(#b45309,#f0a75a);--warnbg:light-dark(#fdecd8,#43290f)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root,:root[data-theme=dark]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}
 body{margin:0;background:radial-gradient(900px 500px at 100% 0,light-dark(#D6F1FF99,#123a7a55),transparent 70%),radial-gradient(700px 500px at 0 40%,light-dark(#ece8ff80,#2a1f6a33),transparent 70%) var(--bg) fixed;color:var(--ink);font:16px/1.5 Jost,"Century Gothic",Futura,system-ui,sans-serif;overflow-x:clip}
