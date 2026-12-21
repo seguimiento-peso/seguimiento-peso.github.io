@@ -188,6 +188,14 @@ tr.imc td,tr.imc th{background:var(--soft);font-weight:800}
 #status{color:var(--mute);font-size:14px;margin-left:auto}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0B2D6B;color:#fff;border-radius:999px;padding:8px 10px 8px 20px;display:none;gap:12px;align-items:center;box-shadow:0 8px 30px #0006;z-index:9;max-width:calc(100% - 32px)}
 #toast.on{display:flex}
+#clave{border:0;border-radius:20px;padding:24px 24px 20px;width:min(360px,calc(100% - 32px));background:var(--card);color:var(--ink);box-shadow:0 24px 70px #0B2D6B55}
+#clave::backdrop{background:#0B2D6B66;backdrop-filter:blur(3px)}
+#clave h3{margin:0 0 4px;font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:.12em}
+#clave p{margin:0 0 14px;color:var(--mute);font-size:14px}
+#clave input{width:100%;font:inherit;font-size:22px;letter-spacing:.4em;text-align:center;padding:10px;border-radius:14px;border:1.5px solid var(--line);background:var(--soft);color:var(--ink)}
+#clave input:focus{outline:2px solid #007BFF;outline-offset:1px}
+#clave .err{min-height:20px;margin:6px 0 4px;color:#c62828;font-size:13px;font-weight:600;text-align:center}
+#clave .btns{display:flex;gap:10px;justify-content:flex-end}
 #toast button{background:#007BFF;min-height:36px;padding:6px 16px}
 #confirm{display:none;background:var(--warnbg);border-radius:14px;padding:12px 16px;margin-top:12px;gap:10px;align-items:center;flex-wrap:wrap}
 #confirm.on{display:flex}
@@ -324,6 +332,7 @@ tr.imc td,tr.imc th{background:var(--soft);font-weight:800}
   </div>
 </main>
 
+<dialog id="clave" aria-labelledby="claveT"><form method="dialog" id="claveF"><h3 id="claveT">Descargar código</h3><p>Escribe la clave para descargar el código de la herramienta.</p><input id="claveI" type="password" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="Clave" aria-describedby="claveE"><div class="err" id="claveE" aria-live="polite"></div><div class="btns"><button type="button" class="ghost" id="claveC">Cancelar</button><button type="submit" id="claveOk">Descargar</button></div></form></dialog>
 <div id="toast" role="status"><span id="tmsg"></span><button id="tundo" type="button">Deshacer</button></div>
 
 <script>
@@ -809,7 +818,11 @@ $('clrYes').addEventListener('click',()=>{
 
 if(!CAN_READ())$('upl').accept='.csv,.txt';
 $('upBtn').addEventListener('click',()=>$('upl').click());
-$('codeBtn').addEventListener('click',async()=>{const b=$('codeBtn');b.disabled=true;try{await save('json',await codeJSON())}finally{b.disabled=false}});
+const claveOk=v=>[...v.trim()].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261)===3631060715;
+$('codeBtn').addEventListener('click',()=>{$('claveI').value='';$('claveE').textContent='';$('clave').showModal();$('claveI').focus()});
+$('claveC').addEventListener('click',()=>$('clave').close());
+$('claveF').addEventListener('submit',async e=>{e.preventDefault();if(!claveOk($('claveI').value)){$('claveE').textContent='Clave incorrecta. Inténtalo de nuevo.';$('claveI').select();return}
+  $('clave').close();const b=$('codeBtn');b.disabled=true;try{await save('json',await codeJSON())}finally{b.disabled=false}});
 if(PUBLIC_URL){$('linkBtn').hidden=false;$('linkBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(PUBLIC_URL);toast('Enlace copiado: '+PUBLIC_URL)}catch(e){toast('Copia este enlace: '+PUBLIC_URL)}})}
 $('bodymap').addEventListener('click',e=>{const b=e.target.closest('[data-sx]');if(!b||S.sexo===b.dataset.sx)return;S.sexo=b.dataset.sx;renderAll();persist()});
 $('upl').addEventListener('change',e=>{const f=e.target.files?.[0];e.target.value='';handleUpload(f)});
